@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Avaliar Monitor</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .form-card { max-width: 540px; margin: 0 auto; }
+    .preview-box { display:flex; align-items:center; gap:14px; background:#f8f9fa; border-radius:8px; padding:14px 16px; margin-bottom:4px; }
+    .preview-box .info strong { display:block; font-size:1rem; color:var(--dark); }
+    .preview-box .info span   { font-size:.82rem; color:#9ca3af; }
+    .rating-row { display:flex; align-items:center; gap:12px; }
+    .divider { border:none; border-top:1px solid var(--border); margin:18px 0; }
+    .quad-preview { padding:8px 14px; border-radius:6px; font-size:.84rem; font-weight:600; text-align:center; margin-bottom:16px; display:none; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Avaliar Monitor</h1>
+  <p class="subtitle">Estagiário registra avaliação de um monitor.</p>
+
+  <div class="card form-card">
+    <div class="form-group">
+      <label>Seu nome (estagiário) <span style="color:var(--red)">*</span></label>
+      <input type="text" id="nomeEstagiario" placeholder="Ex: João Silva"/>
+      <div class="error-msg">Informe seu nome</div>
+    </div>
+
+    <div class="form-group">
+      <label>Monitor <span style="color:var(--red)">*</span></label>
+      <select id="selectMonitor" onchange="updatePreview()">
+        <option value="">— escolha um monitor —</option>
+      </select>
+      <div class="error-msg">Selecione um monitor</div>
+    </div>
+
+    <div id="previewBox" style="display:none" class="preview-box">
+      <div class="avatar" id="prevAvatar"></div>
+      <div class="info"><strong id="prevNome"></strong><span id="prevQuad"></span></div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div class="form-group" id="fgDidat">
+      <label>Didática <span style="color:var(--red)">*</span></label>
+      <div class="field-hint">Clareza e qualidade das explicações</div>
+      <div class="rating-row">
+        <div class="star-input" id="starsDidat"></div>
+        <span class="star-val" id="valDidat">—</span>
+      </div>
+      <div class="error-msg">Avalie a didática</div>
+    </div>
+
+    <div class="form-group" id="fgDisp">
+      <label>Disponibilidade <span style="color:var(--red)">*</span></label>
+      <div class="field-hint">Facilidade de acesso e prontidão para ajudar</div>
+      <div class="rating-row">
+        <div class="star-input" id="starsDisp"></div>
+        <span class="star-val" id="valDisp">—</span>
+      </div>
+      <div class="error-msg">Avalie a disponibilidade</div>
+    </div>
+
+    <div id="quadPreview" class="quad-preview"></div>
+
+    <div class="form-group">
+      <label>Comentário <span style="color:#9ca3af;font-weight:400">(opcional)</span></label>
+      <textarea id="comentario" placeholder="Deixe um feedback construtivo para o monitor..."></textarea>
+    </div>
+
+    <button class="btn btn-green btn-full" onclick="enviar()">Enviar Avaliação</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../monitores/avaliar.html');
+
+const ratings = { didat: 0, disp: 0 };
+
+// Popula select
+const sel = document.getElementById('selectMonitor');
+DB.monitores.forEach(m => {
+  const o = document.createElement('option');
+  o.value = m.id; o.textContent = m.nome;
+  sel.appendChild(o);
+});
+
+// Stars
+buildStars('starsDidat', 'didat', ratings, updateQuadPreview);
+buildStars('starsDisp',  'disp',  ratings, updateQuadPreview);
+
+// Atualiza val label ao clicar
+['starsDidat','starsDisp'].forEach((cid, i) => {
+  const key = i === 0 ? 'didat' : 'disp';
+  const valId = i === 0 ? 'valDidat' : 'valDisp';
+  document.getElementById(cid).addEventListener('click', e => {
+    if (e.target.dataset.val) {
+      document.getElementById(valId).textContent = e.target.dataset.val + '/5';
+      document.getElementById(i===0?'fgDidat':'fgDisp').classList.remove('error');
+    }
+  });
+});
+
+function updatePreview() {
+  const id = parseInt(sel.value);
+  const m  = DB.getMonitorById(id);
+  const box = document.getElementById('previewBox');
+  if (!m) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  const av = document.getElementById('prevAvatar');
+  av.textContent = m.iniciais; av.style.background = m.cor;
+  document.getElementById('prevNome').textContent = m.nome;
+  document.getElementById('prevQuad').textContent = getQuadranteMonitor(m.didatica, m.disponibilidade).label;
+  document.getElementById('selectMonitor').closest('.form-group').classList.remove('error');
+  updateQuadPreview();
+}
+
+function updateQuadPreview() {
+  const qp = document.getElementById('quadPreview');
+  if (!ratings.didat || !ratings.disp) { qp.style.display = 'none'; return; }
+  const q = getQuadranteMonitor(ratings.didat, ratings.disp);
+  qp.style.display = 'block';
+  qp.style.background = q.cor;
+  qp.textContent = 'Quadrante desta avaliação: ' + q.label;
+}
+
+function enviar() {
+  const nome = document.getElementById('nomeEstagiario').value.trim();
+  const monitorId = parseInt(sel.value);
+
+  // Validação visual
+  let ok = true;
+  const fgNome = document.getElementById('nomeEstagiario').closest('.form-group');
+  fgNome.classList.toggle('error', !nome);
+  if (!nome) ok = false;
+
+  const fgSel = sel.closest('.form-group');
+  fgSel.classList.toggle('error', !monitorId);
+  if (!monitorId) ok = false;
+
+  const fgD = document.getElementById('fgDidat');
+  fgD.classList.toggle('error', !ratings.didat);
+  if (!ratings.didat) ok = false;
+
+  const fgP = document.getElementById('fgDisp');
+  fgP.classList.toggle('error', !ratings.disp);
+  if (!ratings.disp) ok = false;
+
+  if (!ok) { showToast('Preencha todos os campos obrigatórios.', 'error'); return; }
+
+  DB.addAvaliacaoMonitor({
+    monitorId,
+    estagiario: nome,
+    didatica: ratings.didat,
+    disponibilidade: ratings.disp,
+    comentario: document.getElementById('comentario').value.trim(),
+    data: new Date().toISOString().slice(0, 10),
+  });
+
+  showToast('✅ Avaliação enviada com sucesso!', 'success');
+
+  // Reset
+  document.getElementById('nomeEstagiario').value = '';
+  sel.value = '';
+  document.getElementById('previewBox').style.display = 'none';
+  document.getElementById('quadPreview').style.display = 'none';
+  document.getElementById('comentario').value = '';
+  ratings.didat = 0; ratings.disp = 0;
+  document.getElementById('valDidat').textContent = '—';
+  document.getElementById('valDisp').textContent  = '—';
+  document.querySelectorAll('.star-input span').forEach(s => s.classList.remove('active'));
+  [fgNome, fgSel, fgD, fgP].forEach(el => el.classList.remove('error'));
+}
+</script>
+</body>
+</html>

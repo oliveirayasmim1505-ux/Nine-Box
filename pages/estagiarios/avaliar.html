@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Avaliar Estagiário</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .form-card { max-width: 540px; margin: 0 auto; }
+    .preview-box { display:flex; align-items:center; gap:14px; background:#f8f9fa; border-radius:8px; padding:14px 16px; margin-bottom:4px; }
+    .preview-box .info strong { display:block; font-size:1rem; color:var(--dark); }
+    .preview-box .info span   { font-size:.82rem; color:#9ca3af; }
+    .rating-row { display:flex; align-items:center; gap:12px; }
+    .divider { border:none; border-top:1px solid var(--border); margin:18px 0; }
+    .quad-preview { padding:8px 14px; border-radius:6px; font-size:.84rem; font-weight:600; text-align:center; margin-bottom:16px; display:none; }
+    .ori-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Avaliar Estagiário</h1>
+  <p class="subtitle">Orientadores registram a avaliação dos estagiários no Nine Box.</p>
+
+  <div class="card form-card">
+
+    <div class="form-group" id="fgOri">
+      <label>Orientador <span style="color:var(--red)">*</span></label>
+      <div class="ori-chips" id="oriChips"></div>
+      <div class="error-msg">Selecione o orientador</div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div class="form-group" id="fgEst">
+      <label>Estagiário <span style="color:var(--red)">*</span></label>
+      <select id="selectEst" onchange="updatePreview()">
+        <option value="">— escolha um estagiário —</option>
+      </select>
+      <div class="error-msg">Selecione um estagiário</div>
+    </div>
+
+    <div id="previewBox" style="display:none" class="preview-box">
+      <div class="avatar" id="prevAvatar"></div>
+      <div class="info"><strong id="prevNome"></strong><span id="prevInfo"></span></div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div class="form-group" id="fgEntrega">
+      <label>Entrega de Atividades <span style="color:var(--red)">*</span></label>
+      <div class="field-hint">Qualidade e pontualidade das entregas realizadas</div>
+      <div class="rating-row">
+        <div class="star-input" id="starsEntrega"></div>
+        <span class="star-val" id="valEntrega">—</span>
+      </div>
+      <div class="error-msg">Avalie a entrega</div>
+    </div>
+
+    <div class="form-group" id="fgEngaj">
+      <label>Engajamento <span style="color:var(--red)">*</span></label>
+      <div class="field-hint">Participação, proatividade e interesse nas atividades</div>
+      <div class="rating-row">
+        <div class="star-input" id="starsEngaj"></div>
+        <span class="star-val" id="valEngaj">—</span>
+      </div>
+      <div class="error-msg">Avalie o engajamento</div>
+    </div>
+
+    <div id="quadPreview" class="quad-preview"></div>
+
+    <div class="form-group">
+      <label>Comentário <span style="color:#9ca3af;font-weight:400">(opcional)</span></label>
+      <textarea id="comentario" placeholder="Observações sobre o estagiário..."></textarea>
+    </div>
+
+    <button class="btn btn-green btn-full" onclick="enviar()">Enviar Avaliação</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../estagiarios/avaliar.html');
+
+const ratings = { entrega: 0, engaj: 0 };
+let orientadorAtivo = '';
+
+// Orientadores
+const orientadores = ['Prof. Carlos', 'Prof. Sandra', 'Prof. Ricardo'];
+const oriChips = document.getElementById('oriChips');
+orientadores.forEach(o => {
+  const btn = document.createElement('button');
+  btn.className = 'chip'; btn.textContent = o;
+  btn.onclick = () => {
+    orientadorAtivo = o;
+    oriChips.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('fgOri').classList.remove('error');
+  };
+  oriChips.appendChild(btn);
+});
+
+// Select estagiários
+const sel = document.getElementById('selectEst');
+DB.estagiarios.forEach(e => {
+  const o = document.createElement('option');
+  o.value = e.id; o.textContent = `${e.nome} — ${e.turma}`;
+  sel.appendChild(o);
+});
+
+// Stars
+buildStars('starsEntrega', 'entrega', ratings, updateQuadPreview);
+buildStars('starsEngaj',   'engaj',   ratings, updateQuadPreview);
+
+['starsEntrega','starsEngaj'].forEach((cid, i) => {
+  const valId = i === 0 ? 'valEntrega' : 'valEngaj';
+  const fgId  = i === 0 ? 'fgEntrega'  : 'fgEngaj';
+  document.getElementById(cid).addEventListener('click', e => {
+    if (e.target.dataset.val) {
+      document.getElementById(valId).textContent = e.target.dataset.val + '/5';
+      document.getElementById(fgId).classList.remove('error');
+    }
+  });
+});
+
+function updatePreview() {
+  const id = parseInt(sel.value);
+  const e  = DB.getEstagiarioById(id);
+  const box = document.getElementById('previewBox');
+  if (!e) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  const av = document.getElementById('prevAvatar');
+  av.textContent = e.iniciais; av.style.background = e.cor;
+  document.getElementById('prevNome').textContent = e.nome;
+  document.getElementById('prevInfo').textContent = e.turma + ' · Atual: ' + getQuadrante(e.entrega, e.engajamento).label;
+  document.getElementById('fgEst').classList.remove('error');
+  updateQuadPreview();
+}
+
+function updateQuadPreview() {
+  const qp = document.getElementById('quadPreview');
+  if (!ratings.entrega || !ratings.engaj) { qp.style.display = 'none'; return; }
+  const q = getQuadrante(ratings.entrega, ratings.engaj);
+  qp.style.display = 'block';
+  qp.style.background = q.cor;
+  qp.textContent = 'Quadrante desta avaliação: ' + q.label;
+}
+
+function enviar() {
+  let ok = true;
+  const fgOri = document.getElementById('fgOri');
+  fgOri.classList.toggle('error', !orientadorAtivo);
+  if (!orientadorAtivo) ok = false;
+
+  const fgEst = document.getElementById('fgEst');
+  fgEst.classList.toggle('error', !parseInt(sel.value));
+  if (!parseInt(sel.value)) ok = false;
+
+  const fgE = document.getElementById('fgEntrega');
+  fgE.classList.toggle('error', !ratings.entrega);
+  if (!ratings.entrega) ok = false;
+
+  const fgG = document.getElementById('fgEngaj');
+  fgG.classList.toggle('error', !ratings.engaj);
+  if (!ratings.engaj) ok = false;
+
+  if (!ok) { showToast('Preencha todos os campos obrigatórios.', 'error'); return; }
+
+  DB.addAvaliacaoEst({
+    estagiarioId: parseInt(sel.value),
+    orientador: orientadorAtivo,
+    entrega: ratings.entrega,
+    engajamento: ratings.engaj,
+    comentario: document.getElementById('comentario').value.trim(),
+    data: new Date().toISOString().slice(0, 10),
+  });
+
+  showToast('✅ Avaliação registrada com sucesso!', 'success');
+
+  // Reset
+  sel.value = '';
+  document.getElementById('previewBox').style.display = 'none';
+  document.getElementById('quadPreview').style.display = 'none';
+  document.getElementById('comentario').value = '';
+  ratings.entrega = 0; ratings.engaj = 0;
+  document.getElementById('valEntrega').textContent = '—';
+  document.getElementById('valEngaj').textContent   = '—';
+  document.querySelectorAll('.star-input span').forEach(s => s.classList.remove('active'));
+}
+</script>
+</body>
+</html>

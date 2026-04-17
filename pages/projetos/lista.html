@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Projetos</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .proj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+    .proj-card { background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.07); cursor:pointer; transition:transform .15s,box-shadow .15s; border-left:4px solid #ddd; }
+    .proj-card:hover { transform:translateY(-3px); box-shadow:0 6px 20px rgba(0,0,0,.12); }
+    .proj-card.em_andamento { border-left-color:#2980b9; }
+    .proj-card.planejamento { border-left-color:#f39c12; }
+    .proj-card.concluido    { border-left-color:#27ae60; }
+    .proj-title { font-size:.95rem; font-weight:700; color:#1a1a2e; margin-bottom:4px; }
+    .proj-desc  { font-size:.78rem; color:#777; margin-bottom:12px; line-height:1.5; }
+    .proj-meta  { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .proj-tag   { font-size:.7rem; padding:3px 10px; border-radius:12px; font-weight:600; }
+    .tag-area   { background:#eaf4ff; color:#2980b9; }
+    .tag-turma  { background:#f3e5f5; color:#8e44ad; }
+    .prog-wrap  { background:#eee; border-radius:20px; height:6px; overflow:hidden; }
+    .prog-fill  { height:100%; border-radius:20px; transition:width .4s; }
+    .prog-label { display:flex; justify-content:space-between; font-size:.72rem; color:#aaa; margin-bottom:4px; }
+    .membros    { display:flex; gap:4px; margin-top:12px; }
+    .status-pill{ font-size:.7rem; font-weight:700; padding:3px 10px; border-radius:12px; }
+    .s-em_andamento { background:#dbeafe; color:#1d4ed8; }
+    .s-planejamento { background:#fef9c3; color:#854d0e; }
+    .s-concluido    { background:#dcfce7; color:#166534; }
+
+    .filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; align-items:center; }
+    .filters select { padding:7px 12px; border:1px solid #ddd; border-radius:7px; font-size:.82rem; }
+    .filters label  { font-size:.82rem; font-weight:600; color:#555; }
+
+    .stats-mini { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px; }
+    .sm-box { background:#fff; border-radius:8px; padding:12px 18px; box-shadow:0 2px 6px rgba(0,0,0,.06); text-align:center; flex:1; min-width:100px; }
+    .sm-val { font-size:1.5rem; font-weight:700; color:#1a1a2e; }
+    .sm-lbl { font-size:.72rem; color:#aaa; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Projetos</h1>
+  <p class="subtitle">Acompanhamento dos projetos de estágio e faculdade.</p>
+
+  <div class="stats-mini" id="statsMini"></div>
+
+  <div class="filters">
+    <label>Status:</label>
+    <select id="filtroStatus" onchange="renderProjetos()">
+      <option value="">Todos</option>
+      <option value="planejamento">Planejamento</option>
+      <option value="em_andamento">Em andamento</option>
+      <option value="concluido">Concluído</option>
+    </select>
+    <label>Área:</label>
+    <select id="filtroArea" onchange="renderProjetos()">
+      <option value="">Todas</option>
+    </select>
+    <label>Turma:</label>
+    <select id="filtroTurma" onchange="renderProjetos()">
+      <option value="">Todas</option>
+    </select>
+  </div>
+
+  <div class="proj-grid" id="projGrid"></div>
+</div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../projetos/lista.html');
+
+const projetos = DB.projetos;
+const areas  = [...new Set(projetos.map(p=>p.area))];
+const turmas = [...new Set(projetos.map(p=>p.turma))];
+const selArea  = document.getElementById('filtroArea');
+const selTurma = document.getElementById('filtroTurma');
+areas.forEach(a  => { const o=document.createElement('option'); o.value=a; o.textContent=a; selArea.appendChild(o); });
+turmas.forEach(t => { const o=document.createElement('option'); o.value=t; o.textContent=t; selTurma.appendChild(o); });
+
+const total     = projetos.length;
+const emAnd     = projetos.filter(p=>p.status==='em_andamento').length;
+const conc      = projetos.filter(p=>p.status==='concluido').length;
+const plan      = projetos.filter(p=>p.status==='planejamento').length;
+const progMedia = Math.round(projetos.reduce((s,p)=>s+p.progresso,0)/total);
+document.getElementById('statsMini').innerHTML = `
+  <div class="sm-box"><div class="sm-val">${total}</div><div class="sm-lbl">Total</div></div>
+  <div class="sm-box"><div class="sm-val" style="color:var(--blue)">${emAnd}</div><div class="sm-lbl">Em andamento</div></div>
+  <div class="sm-box"><div class="sm-val" style="color:var(--green)">${conc}</div><div class="sm-lbl">Concluídos</div></div>
+  <div class="sm-box"><div class="sm-val" style="color:var(--yellow)">${plan}</div><div class="sm-lbl">Planejamento</div></div>
+  <div class="sm-box"><div class="sm-val" style="color:var(--purple)">${progMedia}%</div><div class="sm-lbl">Progresso médio</div></div>
+`;
+
+const statusLabel = { em_andamento:'Em andamento', planejamento:'Planejamento', concluido:'Concluído' };
+const progCor = v => v>=75?'#27ae60':v>=40?'#f39c12':'#e74c3c';
+
+function renderProjetos() {
+  const st = document.getElementById('filtroStatus').value;
+  const ar = document.getElementById('filtroArea').value;
+  const tu = document.getElementById('filtroTurma').value;
+  const lista = projetos.filter(p => (!st||p.status===st) && (!ar||p.area===ar) && (!tu||p.turma===tu));
+  const grid = document.getElementById('projGrid');
+  grid.innerHTML = lista.length ? lista.map(p => {
+    const concTarefas = p.tarefas.filter(t=>t.status==='concluida').length;
+    const membrosHtml = p.membros.map(mid => {
+      const e = DB.getEstagiarioById(mid);
+      return e ? `<div class="avatar" style="background:${e.cor};width:26px;height:26px;font-size:.55rem;border:2px solid #fff;margin-left:-6px" title="${e.nome}">${e.iniciais}</div>` : '';
+    }).join('');
+    return `<div class="proj-card ${p.status}" onclick="window.location='../projetos/detalhe.html?id=${p.id}'">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <span class="status-pill s-${p.status}">${statusLabel[p.status]}</span>
+        <span style="font-size:.72rem;color:#9ca3af">${p.inicio} → ${p.fim}</span>
+      </div>
+      <div class="proj-title">${p.titulo}</div>
+      <div class="proj-desc">${p.descricao}</div>
+      <div class="proj-meta">
+        <span class="proj-tag tag-area">${p.area}</span>
+        <span class="proj-tag tag-turma">${p.turma}</span>
+        <span style="font-size:.7rem;color:#888">👨‍🏫 ${p.orientadorId}</span>
+      </div>
+      <div class="prog-label"><span>Progresso</span><span>${p.progresso}%</span></div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${p.progresso}%;background:${progCor(p.progresso)}"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <div style="display:flex;margin-left:6px">${membrosHtml}</div>
+        <span style="font-size:.72rem;color:#9ca3af">${concTarefas}/${p.tarefas.length} tarefas</span>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-state"><div class="icon">📁</div><p>Nenhum projeto encontrado.</p></div>';
+}
+
+renderProjetos();
+</script>
+</body>
+</html>

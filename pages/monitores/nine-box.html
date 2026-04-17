@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nine Box — Monitores</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Nine Box — Monitores</h1>
+  <p class="subtitle">Avaliação pelos estagiários — Didática × Disponibilidade. Clique num monitor para ver o perfil.</p>
+
+  <div class="nb-wrapper">
+    <div class="nb-y-axis">
+      <div class="nb-y-ticks"><span>Alta</span><span>Média</span><span>Baixa</span></div>
+      <div class="nb-y-label">Disponibilidade</div>
+    </div>
+    <div>
+      <div class="nb-grid" id="grid"></div>
+      <div class="nb-x-axis">
+        <div class="nb-x-ticks"><span>Baixa</span><span>Média</span><span>Alta</span></div>
+        <div class="nb-x-label">Didática</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nb-legend">
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#f5c6cb"></div> Precisa de atenção</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#fff3cd"></div> Em desenvolvimento</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#d4edda"></div> Destaque</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#c3e6cb"></div> Monitor Ideal</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  renderNav('nine-box.html');
+
+  const quadrantesConfig = [
+    { xn:'baixa', yn:'alta',  title:'Presente mas confuso',  desc:'Disponível, mas a explicação não ajuda.',    bg:'#fff3cd' },
+    { xn:'media', yn:'alta',  title:'Bom Monitor',           desc:'Disponível e explica bem. Referência.',      bg:'#d4edda' },
+    { xn:'alta',  yn:'alta',  title:'⭐ Monitor Ideal',      desc:'Didática excelente e sempre disponível.',    bg:'#c3e6cb' },
+    { xn:'baixa', yn:'media', title:'Precisa melhorar',      desc:'Pouco disponível e explicações rasas.',      bg:'#f8d7da' },
+    { xn:'media', yn:'media', title:'Regular',               desc:'Atende quando pode, explica razoavelmente.', bg:'#fff3cd' },
+    { xn:'alta',  yn:'media', title:'Didático',              desc:'Explica bem, mas disponibilidade limitada.', bg:'#d4edda' },
+    { xn:'baixa', yn:'baixa', title:'Ausente',               desc:'Difícil encontrar e não ajuda.',             bg:'#f5c6cb' },
+    { xn:'media', yn:'baixa', title:'Pouco presente',        desc:'Aparece às vezes, explica de forma mediana.',bg:'#f8d7da' },
+    { xn:'alta',  yn:'baixa', title:'Especialista ocupado',  desc:'Explica bem quando aparece, mas some.',      bg:'#fff3cd' },
+  ];
+
+  const grid = document.getElementById('grid');
+  quadrantesConfig.forEach(q => {
+    const cell = document.createElement('div');
+    cell.className = 'nb-cell';
+    cell.style.background = q.bg;
+    const nesta = DB.monitores.filter(m => nivel(m.didatica) === q.xn && nivel(m.disponibilidade) === q.yn);
+    cell.innerHTML = `
+      <div class="nb-cell-title">${q.title}</div>
+      <div class="nb-cell-desc">${q.desc}</div>
+      <div class="nb-avatars">
+        ${nesta.map(m => `<div class="nb-avatar" style="background:${m.cor}" data-tip="${m.nome}"
+          onclick="location='../monitores/perfil.html?id=${m.id}'">${m.iniciais}</div>`).join('')}
+      </div>`;
+    grid.appendChild(cell);
+  });
+});
+</script>
+</body>
+</html>

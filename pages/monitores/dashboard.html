@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .ranking-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .ranking-row:last-child { border-bottom: none; }
+    .rank-num { font-size: 1rem; font-weight: 700; color: #bbb; min-width: 24px; text-align: center; }
+    .rank-num.gold   { color: #f39c12; }
+    .rank-num.silver { color: #95a5a6; }
+    .rank-num.bronze { color: #cd7f32; }
+    .rank-info { flex: 1; }
+    .rank-info .name { font-size: 0.88rem; font-weight: 600; color: #1a1a2e; }
+    .rank-info .sub  { font-size: 0.75rem; color: #888; }
+    .rank-score { font-size: 1rem; font-weight: 700; color: #27ae60; }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .bar-name { font-size: 0.8rem; color: #444; min-width: 80px; }
+    .bar-score { font-size: 0.8rem; font-weight: 700; color: #555; min-width: 32px; text-align: right; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media(max-width:640px){ .two-col { grid-template-columns: 1fr; } }
+
+    .donut-wrap { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin-top: 8px; }
+    .donut-item { text-align: center; }
+    .donut-circle {
+      width: 80px; height: 80px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; color: #fff;
+      margin: 0 auto 6px;
+    }
+    .donut-label { font-size: 0.75rem; color: #666; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="page">
+  <h1>Dashboard</h1>
+  <p class="subtitle">Visão geral das avaliações dos monitores.</p>
+
+  <!-- Stats -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="two-col">
+    <!-- Ranking -->
+    <div class="card">
+      <strong style="font-size:0.9rem;color:#1a1a2e">🏆 Ranking de Monitores</strong>
+      <p style="font-size:0.75rem;color:#aaa;margin-bottom:12px;margin-top:2px">Média geral (didática + disponibilidade)</p>
+      <div id="ranking"></div>
+    </div>
+
+    <!-- Distribuição no grid -->
+    <div class="card">
+      <strong style="font-size:0.9rem;color:#1a1a2e">📦 Distribuição no Grid</strong>
+      <p style="font-size:0.75rem;color:#aaa;margin-bottom:16px;margin-top:2px">Quantidade de monitores por zona</p>
+      <div class="donut-wrap" id="distribuicao"></div>
+    </div>
+  </div>
+
+  <!-- Barras de didática -->
+  <div class="card">
+    <strong style="font-size:0.9rem;color:#1a1a2e">📚 Didática por Monitor</strong>
+    <p style="font-size:0.75rem;color:#aaa;margin-bottom:16px;margin-top:2px">Nota média de didática (0–5)</p>
+    <div id="barrasDidat"></div>
+  </div>
+
+  <!-- Barras de disponibilidade -->
+  <div class="card">
+    <strong style="font-size:0.9rem;color:#1a1a2e">📅 Disponibilidade por Monitor</strong>
+    <p style="font-size:0.75rem;color:#aaa;margin-bottom:16px;margin-top:2px">Nota média de disponibilidade (0–5)</p>
+    <div id="barrasDisp"></div>
+  </div>
+</div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../monitores/dashboard.html');
+
+const monitores  = DB.monitores;
+const avaliacoes = DB.avaliacoes;
+const sorted = [...monitores].sort((a,b) => ((b.didatica+b.disponibilidade)/2) - ((a.didatica+a.disponibilidade)/2));
+
+const totalAval  = avaliacoes.length;
+const mediaGeral = (monitores.reduce((s,m) => s+(m.didatica+m.disponibilidade)/2, 0) / monitores.length).toFixed(1);
+const melhor     = sorted[0];
+
+document.getElementById('statsRow').innerHTML = `
+  <div class="stat-box"><div class="stat-val">${monitores.length}</div><div class="stat-label">Monitores</div></div>
+  <div class="stat-box"><div class="stat-val">${totalAval}</div><div class="stat-label">Avaliações</div></div>
+  <div class="stat-box"><div class="stat-val">${mediaGeral}</div><div class="stat-label">Média Geral</div></div>
+  <div class="stat-box"><div class="stat-val" style="color:#27ae60">${melhor.nome}</div><div class="stat-label">Melhor avaliado</div></div>
+`;
+
+const rankEl = document.getElementById('ranking');
+sorted.forEach((m, i) => {
+  const media = ((m.didatica+m.disponibilidade)/2).toFixed(1);
+  const cls   = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+  rankEl.innerHTML += `
+    <div class="rank-row">
+      <div class="rank-pos ${cls}">${i+1}</div>
+      <div class="avatar" style="background:${m.cor};width:32px;height:32px;font-size:.62rem">${m.iniciais}</div>
+      <div class="rank-info"><div class="name"><a href="../monitores/perfil.html?id=${m.id}" style="color:var(--dark)">${m.nome}</a></div>
+      <div class="sub">${getQuadranteMonitor(m.didatica,m.disponibilidade).label}</div></div>
+      <div class="rank-score" style="color:${media>=4?'#27ae60':media>=2.5?'#f39c12':'#e74c3c'}">${media}</div>
+    </div>`;
+});
+
+const zonas = { destaque:0, desenvolvimento:0, atencao:0 };
+DB.monitores.forEach(m => {
+  const bg = getQuadranteMonitor(m.didatica,m.disponibilidade).cor;
+  if (bg==='#c3e6cb'||bg==='#d4edda') zonas.destaque++;
+  else if (bg==='#fff3cd') zonas.desenvolvimento++;
+  else zonas.atencao++;
+});
+document.getElementById('distribuicao').innerHTML = `
+  <div class="donut-item"><div class="donut-circle" style="background:#27ae60">${zonas.destaque}</div><div class="donut-label">Destaque</div></div>
+  <div class="donut-item"><div class="donut-circle" style="background:#f39c12">${zonas.desenvolvimento}</div><div class="donut-label">Desenvolvimento</div></div>
+  <div class="donut-item"><div class="donut-circle" style="background:#e74c3c">${zonas.atencao}</div><div class="donut-label">Atenção</div></div>
+`;
+
+function renderBarras(containerId, campo) {
+  const el = document.getElementById(containerId);
+  [...monitores].sort((a,b)=>b[campo]-a[campo]).forEach(m => {
+    const cor = m[campo]>=4?'#27ae60':m[campo]>=2.5?'#f39c12':'#e74c3c';
+    el.innerHTML += `<div class="bar-row">
+      <div class="bar-name"><a href="../monitores/perfil.html?id=${m.id}" style="color:#374151">${m.nome}</a></div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${m[campo]/5*100}%;background:${cor}"></div></div>
+      <div class="bar-score">${m[campo].toFixed(1)}</div>
+    </div>`;
+  });
+}
+renderBarras('barrasDidat', 'didatica');
+renderBarras('barrasDisp',  'disponibilidade');
+</script>
+</body>
+</html>

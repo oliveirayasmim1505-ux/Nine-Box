@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nine Box — Estagiários</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Nine Box — Estagiários</h1>
+  <p class="subtitle">Visão dos orientadores — Entrega × Engajamento. Clique num estagiário para ver o perfil.</p>
+
+  <div class="chips" id="turmaFilter"></div>
+
+  <div class="nb-wrapper">
+    <div class="nb-y-axis">
+      <div class="nb-y-ticks"><span>Alto</span><span>Médio</span><span>Baixo</span></div>
+      <div class="nb-y-label">Engajamento</div>
+    </div>
+    <div>
+      <div class="nb-grid" id="grid"></div>
+      <div class="nb-x-axis">
+        <div class="nb-x-ticks"><span>Baixa</span><span>Média</span><span>Alta</span></div>
+        <div class="nb-x-label">Entrega</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nb-legend">
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#f5c6cb"></div> Crítico</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#f8d7da"></div> Risco</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#fff3cd"></div> Em desenvolvimento</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#d4edda"></div> Destaque</div>
+    <div class="nb-legend-item"><div class="nb-legend-dot" style="background:#c3e6cb"></div> Estrela</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  renderNav('../estagiarios/nine-box.html');
+
+  const quadrantesConfig = [
+    { xn:'baixa', yn:'alta',  title:'Enigma',          desc:'Alto engajamento, entrega baixa.',        bg:'#fff3cd' },
+    { xn:'media', yn:'alta',  title:'Alto Potencial',   desc:'Engajado e entrega bem.',                 bg:'#d4edda' },
+    { xn:'alta',  yn:'alta',  title:'⭐ Estrela',       desc:'Alta entrega e alto engajamento.',        bg:'#c3e6cb' },
+    { xn:'baixa', yn:'media', title:'Risco',            desc:'Baixa entrega e engajamento limitado.',   bg:'#f8d7da' },
+    { xn:'media', yn:'media', title:'Sólido',           desc:'Entrega consistente. Bom aluno.',         bg:'#fff3cd' },
+    { xn:'alta',  yn:'media', title:'Alto Desempenho',  desc:'Ótima entrega, engajamento moderado.',    bg:'#d4edda' },
+    { xn:'baixa', yn:'baixa', title:'Crítico',          desc:'Baixa entrega e desengajado.',            bg:'#f5c6cb' },
+    { xn:'media', yn:'baixa', title:'Mediano',          desc:'Entrega razoável, pouco engajado.',       bg:'#f8d7da' },
+    { xn:'alta',  yn:'baixa', title:'Especialista',     desc:'Entrega bem mas pouco participativo.',    bg:'#fff3cd' },
+  ];
+
+  let turmaAtiva = 'Todas';
+
+  function buildGrid(turma) {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    const lista = turma === 'Todas' ? DB.estagiarios : DB.estagiarios.filter(e => e.turma === turma);
+
+    quadrantesConfig.forEach(q => {
+      const cell = document.createElement('div');
+      cell.className = 'nb-cell';
+      cell.style.background = q.bg;
+      const nesta = lista.filter(e => nivel(e.entrega) === q.xn && nivel(e.engajamento) === q.yn);
+      cell.innerHTML = `
+        <div class="nb-cell-title">${q.title}</div>
+        <div class="nb-cell-desc">${q.desc}</div>
+        <div class="nb-avatars">
+          ${nesta.map(e => `<div class="nb-avatar" style="background:${e.cor}" data-tip="${e.nome} (${e.turma})"
+            onclick="location='../estagiarios/perfil.html?id=${e.id}'">${e.iniciais}</div>`).join('')}
+        </div>`;
+      grid.appendChild(cell);
+    });
+  }
+
+  // Chips de turma
+  const turmas = ['Todas', ...new Set(DB.estagiarios.map(e => e.turma))];
+  const filterEl = document.getElementById('turmaFilter');
+  turmas.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (t === turmaAtiva ? ' active' : '');
+    btn.textContent = t;
+    btn.onclick = () => {
+      turmaAtiva = t;
+      filterEl.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildGrid(t);
+    };
+    filterEl.appendChild(btn);
+  });
+
+  buildGrid('Todas');
+});
+</script>
+</body>
+</html>

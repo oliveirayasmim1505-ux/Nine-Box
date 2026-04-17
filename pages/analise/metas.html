@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Metas</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .meta-row { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #f3f4f6; }
+    .meta-row:last-child { border-bottom:none; }
+    .meta-body { flex:1; min-width:0; }
+    .meta-nome { font-size:.88rem; font-weight:600; color:var(--dark); }
+    .meta-txt  { font-size:.84rem; color:#4b5563; margin-top:3px; }
+    .meta-prazo{ font-size:.72rem; color:#9ca3af; margin-top:4px; }
+    .status-badge { font-size:.7rem; font-weight:700; padding:3px 10px; border-radius:12px; white-space:nowrap; flex-shrink:0; }
+    .s-aberta    { background:#fef9c3; color:#854d0e; }
+    .s-concluida { background:#dcfce7; color:#166534; }
+    .add-form { display:none; border-top:1px solid var(--border); padding-top:16px; margin-top:4px; }
+    .add-form.open { display:block; }
+    .filter-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+    .filter-row label { font-size:.82rem; font-weight:600; color:#555; }
+    .filter-row select { padding:7px 10px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:.82rem; }
+    .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+    .vencendo { color: var(--red); font-weight:700; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Metas de Desenvolvimento</h1>
+  <p class="subtitle">Acompanhe e defina metas para monitores e estagiários.</p>
+
+  <div class="tabs" id="tabsEl">
+    <button class="tab active" onclick="showTab('monitores',this)">👨‍🏫 Monitores</button>
+    <button class="tab"        onclick="showTab('estagiarios',this)">🎓 Estagiários</button>
+  </div>
+
+  <!-- MONITORES -->
+  <div id="tab-monitores">
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Metas dos Monitores</div><div class="card-sub" id="countMon"></div></div>
+        <button class="btn btn-green btn-sm" onclick="toggleForm('mon')">+ Nova meta</button>
+      </div>
+
+      <div class="add-form" id="form-mon">
+        <div class="form-row-2">
+          <div class="form-group"><label>Monitor <span style="color:var(--red)">*</span></label><select id="selMonMeta"></select><div class="error-msg">Selecione o monitor</div></div>
+          <div class="form-group"><label>Prazo <span style="color:var(--red)">*</span></label><input type="date" id="prazoMonMeta"/><div class="error-msg">Informe o prazo</div></div>
+        </div>
+        <div class="form-group"><label>Meta <span style="color:var(--red)">*</span></label><textarea id="txtMonMeta" placeholder="Descreva o objetivo..."></textarea><div class="error-msg">Descreva a meta</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green" onclick="addMeta('monitor')">Salvar</button>
+          <button class="btn btn-gray"  onclick="toggleForm('mon')">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="filter-row" style="margin-top:16px">
+        <label>Status:</label>
+        <select id="filtroStatusMon" onchange="renderMetas()"><option value="">Todas</option><option value="aberta">Abertas</option><option value="concluida">Concluídas</option></select>
+        <label>Monitor:</label>
+        <select id="filtroMonMeta" onchange="renderMetas()"><option value="">Todos</option></select>
+      </div>
+      <div id="listaMon"></div>
+    </div>
+  </div>
+
+  <!-- ESTAGIÁRIOS -->
+  <div id="tab-estagiarios" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Metas dos Estagiários</div><div class="card-sub" id="countEst"></div></div>
+        <button class="btn btn-green btn-sm" onclick="toggleForm('est')">+ Nova meta</button>
+      </div>
+
+      <div class="add-form" id="form-est">
+        <div class="form-row-2">
+          <div class="form-group"><label>Estagiário <span style="color:var(--red)">*</span></label><select id="selEstMeta"></select><div class="error-msg">Selecione o estagiário</div></div>
+          <div class="form-group"><label>Prazo <span style="color:var(--red)">*</span></label><input type="date" id="prazoEstMeta"/><div class="error-msg">Informe o prazo</div></div>
+        </div>
+        <div class="form-group"><label>Meta <span style="color:var(--red)">*</span></label><textarea id="txtEstMeta" placeholder="Descreva o objetivo..."></textarea><div class="error-msg">Descreva a meta</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green" onclick="addMeta('estagiario')">Salvar</button>
+          <button class="btn btn-gray"  onclick="toggleForm('est')">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="filter-row" style="margin-top:16px">
+        <label>Status:</label>
+        <select id="filtroStatusEst" onchange="renderMetas()"><option value="">Todas</option><option value="aberta">Abertas</option><option value="concluida">Concluídas</option></select>
+        <label>Estagiário:</label>
+        <select id="filtroEstMeta" onchange="renderMetas()"><option value="">Todos</option></select>
+      </div>
+      <div id="listaEst"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../analise/metas.html');
+
+// Popula selects
+const selMonMeta   = document.getElementById('selMonMeta');
+const filtroMonMeta= document.getElementById('filtroMonMeta');
+DB.monitores.forEach(m => {
+  [selMonMeta, filtroMonMeta].forEach(el => {
+    const o = document.createElement('option'); o.value=m.id; o.textContent=m.nome; el.appendChild(o);
+  });
+});
+
+const selEstMeta   = document.getElementById('selEstMeta');
+const filtroEstMeta= document.getElementById('filtroEstMeta');
+DB.estagiarios.forEach(e => {
+  [selEstMeta, filtroEstMeta].forEach(el => {
+    const o = document.createElement('option'); o.value=e.id; o.textContent=`${e.nome} (${e.turma})`; el.appendChild(o);
+  });
+});
+
+let tabAtiva = 'monitores';
+
+function showTab(id, btn) {
+  tabAtiva = id;
+  ['monitores','estagiarios'].forEach(t => document.getElementById('tab-'+t).style.display = t===id?'block':'none');
+  document.querySelectorAll('.tabs .tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleForm(key) {
+  document.getElementById('form-'+key).classList.toggle('open');
+}
+
+function addMeta(tipo) {
+  const isM = tipo === 'monitor';
+  const selEl  = document.getElementById(isM ? 'selMonMeta'   : 'selEstMeta');
+  const txtEl  = document.getElementById(isM ? 'txtMonMeta'   : 'txtEstMeta');
+  const prEl   = document.getElementById(isM ? 'prazoMonMeta' : 'prazoEstMeta');
+
+  let ok = true;
+  const fgSel = selEl.closest('.form-group');
+  const fgTxt = txtEl.closest('.form-group');
+  const fgPr  = prEl.closest('.form-group');
+
+  fgSel.classList.toggle('error', !selEl.value);
+  fgTxt.classList.toggle('error', !txtEl.value.trim());
+  fgPr.classList.toggle('error',  !prEl.value);
+  if (!selEl.value || !txtEl.value.trim() || !prEl.value) ok = false;
+  if (!ok) { showToast('Preencha todos os campos.', 'error'); return; }
+
+  DB.saveMeta({ tipo, pessoaId: parseInt(selEl.value), meta: txtEl.value.trim(), prazo: prEl.value, status: 'aberta' });
+  txtEl.value = ''; prEl.value = '';
+  document.getElementById('form-'+(isM?'mon':'est')).classList.remove('open');
+  [fgSel,fgTxt,fgPr].forEach(el=>el.classList.remove('error'));
+  renderMetas();
+  showToast('🎯 Meta adicionada!', 'success');
+}
+
+function toggleStatus(id) {
+  const metas = DB.metas;
+  const m = metas.find(x => x.id === id);
+  if (!m) return;
+  m.status = m.status === 'aberta' ? 'concluida' : 'aberta';
+  DB.saveMeta(m);
+  renderMetas();
+}
+
+function deleteMeta(id) {
+  if (!confirm('Remover esta meta?')) return;
+  DB.deleteMeta(id);
+  renderMetas();
+  showToast('Meta removida.');
+}
+
+const hoje = new Date().toISOString().slice(0,10);
+
+function renderMetaRow(m, pessoa, linkBase) {
+  const vencendo = m.status === 'aberta' && m.prazo <= hoje;
+  return `<div class="meta-row">
+    <div class="avatar" style="background:${pessoa.cor};width:32px;height:32px;font-size:.62rem;flex-shrink:0">${pessoa.iniciais}</div>
+    <div class="meta-body">
+      <div class="meta-nome"><a href="${linkBase}?id=${pessoa.id}" style="color:var(--dark)">${pessoa.nome}</a></div>
+      <div class="meta-txt">${m.meta}</div>
+      <div class="meta-prazo ${vencendo?'vencendo':''}">Prazo: ${m.prazo}${vencendo?' ⚠️ Vencida':''}</div>
+    </div>
+    <span class="status-badge s-${m.status}">${m.status}</span>
+    <button class="btn btn-gray btn-sm" onclick="toggleStatus(${m.id})" title="${m.status==='aberta'?'Concluir':'Reabrir'}">${m.status==='aberta'?'✓':'↩'}</button>
+    <button class="btn btn-red  btn-sm" onclick="deleteMeta(${m.id})" title="Remover">✕</button>
+  </div>`;
+}
+
+function renderMetas() {
+  // Monitores
+  const stM  = document.getElementById('filtroStatusMon').value;
+  const monId= parseInt(document.getElementById('filtroMonMeta').value)||0;
+  const monMetas = DB.metas.filter(m => m.tipo==='monitor' && (!stM||m.status===stM) && (!monId||m.pessoaId===monId));
+  const abertas = monMetas.filter(m=>m.status==='aberta').length;
+  document.getElementById('countMon').textContent = `${monMetas.length} meta(s) · ${abertas} aberta(s)`;
+  document.getElementById('listaMon').innerHTML = monMetas.length
+    ? monMetas.map(m => renderMetaRow(m, DB.getMonitorById(m.pessoaId), '../monitores/perfil.html')).join('')
+    : '<div class="empty-state"><div class="icon">🎯</div><p>Nenhuma meta encontrada.</p></div>';
+
+  // Estagiários
+  const stE  = document.getElementById('filtroStatusEst').value;
+  const estId= parseInt(document.getElementById('filtroEstMeta').value)||0;
+  const estMetas = DB.metas.filter(m => m.tipo==='estagiario' && (!stE||m.status===stE) && (!estId||m.pessoaId===estId));
+  const abertasE = estMetas.filter(m=>m.status==='aberta').length;
+  document.getElementById('countEst').textContent = `${estMetas.length} meta(s) · ${abertasE} aberta(s)`;
+  document.getElementById('listaEst').innerHTML = estMetas.length
+    ? estMetas.map(m => renderMetaRow(m, DB.getEstagiarioById(m.pessoaId), '../estagiarios/perfil.html')).join('')
+    : '<div class="empty-state"><div class="icon">🎯</div><p>Nenhuma meta encontrada.</p></div>';
+}
+
+renderMetas();
+</script>
+</body>
+</html>

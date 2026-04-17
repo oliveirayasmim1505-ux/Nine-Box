@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agenda</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .cal-wrap { display:grid; grid-template-columns:1fr 340px; gap:24px; }
+    @media(max-width:700px){ .cal-wrap{grid-template-columns:1fr} }
+
+    .cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .cal-header h2 { font-size:1.1rem; color:#1a1a2e; }
+    .cal-nav button { background:none; border:1px solid #ddd; border-radius:6px; padding:5px 12px; cursor:pointer; font-size:.85rem; color:#555; }
+    .cal-nav button:hover { background:#f0f0f0; }
+
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+    .day-name { text-align:center; font-size:.72rem; font-weight:700; color:#888; padding:6px 0; }
+    .day-cell { min-height:68px; background:#fff; border:1px solid #eee; border-radius:6px; padding:4px 5px; cursor:pointer; transition:background .1s; }
+    .day-cell:hover { background:#f8f9fa; }
+    .day-cell.other-month { background:#fafafa; }
+    .day-cell.today { border:2px solid #2980b9; }
+    .day-cell.has-event { }
+    .day-num { font-size:.78rem; font-weight:600; color:#555; margin-bottom:2px; }
+    .day-cell.today .day-num { color:#2980b9; }
+    .event-dot { font-size:.6rem; padding:1px 5px; border-radius:3px; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+
+    .tipo-entrega      { background:#fee2e2; color:#991b1b; }
+    .tipo-reuniao      { background:#dbeafe; color:#1d4ed8; }
+    .tipo-apresentacao { background:#fef9c3; color:#854d0e; }
+    .tipo-prazo        { background:#f3e8ff; color:#6b21a8; }
+    .tipo-evento       { background:#dcfce7; color:#166534; }
+
+    .event-list { }
+    .event-item { padding:12px; border-radius:8px; margin-bottom:10px; border-left:4px solid #ddd; }
+    .event-item.tipo-entrega      { background:#fff5f5; border-left-color:#e74c3c; }
+    .event-item.tipo-reuniao      { background:#eff6ff; border-left-color:#2980b9; }
+    .event-item.tipo-apresentacao { background:#fffbeb; border-left-color:#f39c12; }
+    .event-item.tipo-prazo        { background:#faf5ff; border-left-color:#8e44ad; }
+    .event-item.tipo-evento       { background:#f0fdf4; border-left-color:#27ae60; }
+    .event-item .ev-titulo { font-size:.88rem; font-weight:700; color:#1a1a2e; margin-bottom:3px; }
+    .event-item .ev-meta   { font-size:.75rem; color:#888; margin-bottom:4px; }
+    .event-item .ev-desc   { font-size:.78rem; color:#555; }
+
+    .legend-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .leg-item { display:flex; align-items:center; gap:5px; font-size:.75rem; color:#555; }
+    .leg-dot  { width:10px; height:10px; border-radius:2px; }
+
+    .add-event-btn { width:100%; margin-bottom:14px; }
+    .ev-form { display:none; }
+    .ev-form.open { display:block; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Agenda</h1>
+  <p class="subtitle">Calendário de eventos, entregas e prazos do estágio.</p>
+
+  <div class="legend-row">
+    <div class="leg-item"><div class="leg-dot tipo-entrega"></div> Entrega</div>
+    <div class="leg-item"><div class="leg-dot tipo-reuniao"></div> Reunião</div>
+    <div class="leg-item"><div class="leg-dot tipo-apresentacao"></div> Apresentação</div>
+    <div class="leg-item"><div class="leg-dot tipo-prazo"></div> Prazo</div>
+    <div class="leg-item"><div class="leg-dot tipo-evento"></div> Evento</div>
+  </div>
+
+  <div class="cal-wrap">
+    <!-- Calendário -->
+    <div class="card">
+      <div class="cal-header">
+        <div class="cal-nav">
+          <button onclick="navMes(-1)">◀</button>
+        </div>
+        <h2 id="mesAno"></h2>
+        <div class="cal-nav">
+          <button onclick="navMes(1)">▶</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- Painel lateral -->
+    <div>
+      <button class="btn btn-green add-event-btn" onclick="toggleEvForm()">+ Novo Evento</button>
+
+      <div class="card ev-form" id="evForm">
+        <strong style="font-size:.9rem;color:#1a1a2e;display:block;margin-bottom:12px">Novo Evento</strong>
+        <div class="form-group"><label>Título</label><input type="text" id="evTitulo" placeholder="Nome do evento"/></div>
+        <div class="form-group"><label>Data</label><input type="date" id="evData"/></div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="evTipo">
+            <option value="entrega">Entrega</option>
+            <option value="reuniao">Reunião</option>
+            <option value="apresentacao">Apresentação</option>
+            <option value="prazo">Prazo</option>
+            <option value="evento">Evento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Turma</label>
+          <select id="evTurma">
+            <option value="Todas">Todas</option>
+            <option value="Turma A">Turma A</option>
+            <option value="Turma B">Turma B</option>
+            <option value="Turma C">Turma C</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Descrição</label><textarea id="evDesc" placeholder="Detalhes..."></textarea></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green" onclick="addEvento()">Salvar</button>
+          <button class="btn btn-gray"  onclick="toggleEvForm()">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:.9rem;color:#1a1a2e" id="eventosPainelTitulo">Próximos eventos</strong>
+        <p style="font-size:.75rem;color:#aaa;margin-top:2px;margin-bottom:12px" id="eventosPainelSub"></p>
+        <div id="eventosLista"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../projetos/agenda.html');
+
+let eventosLocal = [...DB.eventos];
+let nextEvId = Math.max(...DB.eventos.map(e=>e.id)) + 1;
+let mesAtual = new Date(2026, 3, 1); // Abril 2026
+let diaFiltro = null;
+
+const DIAS_NOME = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const tipoLabel = { entrega:'Entrega', reuniao:'Reunião', apresentacao:'Apresentação', prazo:'Prazo', evento:'Evento' };
+
+function navMes(d) { mesAtual.setMonth(mesAtual.getMonth() + d); renderCal(); renderProximos(); }
+
+function renderCal() {
+  const ano = mesAtual.getFullYear(), mes = mesAtual.getMonth();
+  document.getElementById('mesAno').textContent = `${MESES[mes]} ${ano}`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = DIAS_NOME.map(d=>`<div class="day-name">${d}</div>`).join('');
+
+  const primeiro = new Date(ano, mes, 1).getDay();
+  const diasNoMes = new Date(ano, mes+1, 0).getDate();
+  const hoje = new Date();
+
+  // Dias do mês anterior
+  const diasAnt = new Date(ano, mes, 0).getDate();
+  for (let i = primeiro - 1; i >= 0; i--) {
+    grid.innerHTML += `<div class="day-cell other-month"><div class="day-num" style="color:#ccc">${diasAnt-i}</div></div>`;
+  }
+
+  for (let d = 1; d <= diasNoMes; d++) {
+    const dateStr = `${ano}-${String(mes+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const evsDia  = eventosLocal.filter(e => e.data === dateStr);
+    const isHoje  = hoje.getFullYear()===ano && hoje.getMonth()===mes && hoje.getDate()===d;
+    const isFiltro= diaFiltro === dateStr;
+
+    const dotsHtml = evsDia.slice(0,3).map(e =>
+      `<div class="event-dot tipo-${e.tipo}">${e.titulo.substring(0,12)}…</div>`
+    ).join('');
+
+    grid.innerHTML += `<div class="day-cell${isHoje?' today':''}${isFiltro?' today':''}" onclick="filtrarDia('${dateStr}')">
+      <div class="day-num">${d}</div>${dotsHtml}
+    </div>`;
+  }
+}
+
+function filtrarDia(dateStr) {
+  diaFiltro = diaFiltro === dateStr ? null : dateStr;
+  renderCal();
+  if (diaFiltro) {
+    const evs = eventosLocal.filter(e => e.data === diaFiltro);
+    document.getElementById('eventosPainelTitulo').textContent = `Eventos — ${diaFiltro}`;
+    document.getElementById('eventosPainelSub').textContent = `${evs.length} evento(s)`;
+    renderEventosList(evs);
+  } else {
+    renderProximos();
+  }
+}
+
+function renderProximos() {
+  const hoje = new Date().toISOString().slice(0,10);
+  const proximos = eventosLocal.filter(e => e.data >= hoje).sort((a,b) => a.data.localeCompare(b.data)).slice(0,8);
+  document.getElementById('eventosPainelTitulo').textContent = 'Próximos eventos';
+  document.getElementById('eventosPainelSub').textContent = '';
+  renderEventosList(proximos);
+}
+
+function renderEventosList(lista) {
+  const el = document.getElementById('eventosLista');
+  el.innerHTML = lista.length ? lista.map(e => `
+    <div class="event-item tipo-${e.tipo}">
+      <div class="ev-titulo">${e.titulo}</div>
+      <div class="ev-meta">📅 ${e.data} &nbsp;·&nbsp; 🎓 ${e.turma} &nbsp;·&nbsp; <span class="event-dot tipo-${e.tipo}" style="display:inline">${tipoLabel[e.tipo]}</span></div>
+      <div class="ev-desc">${e.descricao}</div>
+    </div>
+  `).join('') : '<p style="color:#aaa;font-size:.82rem;font-style:italic">Nenhum evento.</p>';
+}
+
+function toggleEvForm() {
+  document.getElementById('evForm').classList.toggle('open');
+}
+
+function addEvento() {
+  const titulo = document.getElementById('evTitulo').value.trim();
+  const data   = document.getElementById('evData').value;
+  const tipo   = document.getElementById('evTipo').value;
+  const turma  = document.getElementById('evTurma').value;
+  const desc   = document.getElementById('evDesc').value.trim();
+  if (!titulo || !data) { alert('Preencha título e data.'); return; }
+  DB.addEvento({ titulo, data, tipo, turma, descricao: desc });
+  eventosLocal = [...DB.eventos];
+  document.getElementById('evTitulo').value = '';
+  document.getElementById('evData').value   = '';
+  document.getElementById('evDesc').value   = '';
+  document.getElementById('evForm').classList.remove('open');
+  renderCal();
+  renderProximos();
+  showToast('📅 Evento adicionado!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+renderCal();
+renderProximos();
+</script>
+</body>
+</html>

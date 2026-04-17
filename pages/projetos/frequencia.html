@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Frequência</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .freq-table th, .freq-table td { text-align:center; padding:9px 12px; }
+    .freq-table td:first-child { text-align:left; }
+    .freq-table th:first-child { text-align:left; }
+    .pres-btn { width:28px; height:28px; border-radius:50%; border:none; cursor:pointer; font-size:.75rem; transition:all .15s; }
+    .pres-btn.presente  { background:#dcfce7; color:#166534; }
+    .pres-btn.ausente   { background:#fee2e2; color:#991b1b; }
+    .pres-btn.indefinido{ background:#f3f4f6; color:#9ca3af; }
+    .pct-chip { font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:12px; }
+    .pct-ok  { background:#dcfce7; color:#166534; }
+    .pct-med { background:#fef9c3; color:#854d0e; }
+    .pct-bad { background:#fee2e2; color:#991b1b; }
+    .date-nav { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+    .date-nav input { padding:7px 12px; border:1px solid #ddd; border-radius:7px; font-size:.85rem; }
+    .date-nav button { padding:6px 14px; }
+    .summary-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px; }
+    .sum-box { background:#fff; border-radius:8px; padding:12px 18px; box-shadow:0 2px 6px rgba(0,0,0,.06); flex:1; min-width:120px; text-align:center; }
+    .sum-val { font-size:1.5rem; font-weight:700; }
+    .sum-lbl { font-size:.72rem; color:#aaa; }
+    .turma-group { font-size:.78rem; font-weight:700; color:#fff; padding:4px 10px; border-radius:4px; }
+    .export-bar { display:flex; gap:10px; margin-bottom:16px; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Controle de Frequência</h1>
+  <p class="subtitle">Registre e acompanhe a presença dos estagiários.</p>
+
+  <div class="date-nav">
+    <label style="font-size:.85rem;font-weight:600;color:#444">Data:</label>
+    <input type="date" id="dataInput" value="2026-04-07"/>
+    <button class="btn btn-blue" onclick="loadData()">Carregar</button>
+    <button class="btn btn-green" onclick="salvarFrequencia()">Salvar Frequência</button>
+  </div>
+
+  <div class="summary-row" id="summaryRow"></div>
+
+  <div class="export-bar">
+    <button class="btn btn-gray" onclick="exportFreqCSV()">⬇ Exportar CSV</button>
+    <span style="font-size:.78rem;color:#aaa;align-self:center">Histórico geral de presença</span>
+  </div>
+
+  <div class="card" style="overflow-x:auto">
+    <table class="freq-table" id="freqTable">
+      <thead id="freqHead"></thead>
+      <tbody id="freqBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../projetos/frequencia.html');
+
+// Estado local da chamada do dia
+let chamadaLocal = {};
+let dataAtual = '2026-04-07';
+
+function loadData() {
+  dataAtual = document.getElementById('dataInput').value;
+  chamadaLocal = {};
+
+  // Carrega registros existentes pro dia
+  const registros = DB.getFreqByData(dataAtual);
+  registros.forEach(r => { chamadaLocal[r.estagiarioId] = r.presente; });
+
+  // Estagiários ainda não registrados ficam como indefinido
+  renderTabela();
+  renderSummary();
+}
+
+function renderTabela() {
+  const head = document.getElementById('freqHead');
+  const body = document.getElementById('freqBody');
+
+  head.innerHTML = `<tr>
+    <th>Estagiário</th><th>Turma</th>
+    <th>${dataAtual}</th>
+    <th>% Presença (geral)</th>
+    <th>Faltas totais</th>
+  </tr>`;
+
+  const turmas = [...new Set(DB.estagiarios.map(e=>e.turma))].sort();
+  body.innerHTML = '';
+
+  turmas.forEach(turma => {
+    const corTurma = turma==='Turma A'?'#2980b9':turma==='Turma B'?'#8e44ad':'#16a085';
+    body.innerHTML += `<tr><td colspan="5"><span class="turma-group" style="background:${corTurma}">${turma}</span></td></tr>`;
+
+    DB.estagiarios.filter(e=>e.turma===turma).forEach(e => {
+      const estado = chamadaLocal[e.id] === true ? 'presente' : chamadaLocal[e.id] === false ? 'ausente' : 'indefinido';
+      const icone  = estado==='presente'?'✓':estado==='ausente'?'✗':'?';
+      const freq   = DB.getFreqByEstagiario(e.id);
+      const pct    = DB.getPctPresenca(e.id);
+      const faltas = freq.filter(f=>!f.presente).length;
+      const pctCls = pct>=80?'pct-ok':pct>=60?'pct-med':'pct-bad';
+
+      body.innerHTML += `<tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="avatar" style="background:${e.cor};width:28px;height:28px;font-size:.6rem">${e.iniciais}</div>
+            <a href="../estagiarios/perfil.html?id=${e.id}" style="color:#1a1a2e;text-decoration:none;font-size:.85rem;font-weight:600">${e.nome}</a>
+          </div>
+        </td>
+        <td><span style="font-size:.75rem;color:#888">${e.turma}</span></td>
+        <td>
+          <button class="pres-btn ${estado}" id="btn-${e.id}" onclick="togglePresenca(${e.id})">${icone}</button>
+        </td>
+        <td><span class="pct-chip ${pctCls}">${pct}%</span></td>
+        <td style="color:${faltas>=3?'#e74c3c':'#555'};font-weight:${faltas>=3?'700':'400'}">${faltas}</td>
+      </tr>`;
+    });
+  });
+}
+
+function togglePresenca(id) {
+  const atual = chamadaLocal[id];
+  if (atual === undefined) chamadaLocal[id] = true;
+  else if (atual === true)  chamadaLocal[id] = false;
+  else                      delete chamadaLocal[id];
+  renderTabela();
+  renderSummary();
+}
+
+function renderSummary() {
+  const total     = DB.estagiarios.length;
+  const presentes = Object.values(chamadaLocal).filter(v=>v===true).length;
+  const ausentes  = Object.values(chamadaLocal).filter(v=>v===false).length;
+  const sem       = total - presentes - ausentes;
+  const pct = total ? Math.round(presentes/total*100) : 0;
+  document.getElementById('summaryRow').innerHTML = `
+    <div class="sum-box"><div class="sum-val" style="color:#1a1a2e">${total}</div><div class="sum-lbl">Estagiários</div></div>
+    <div class="sum-box"><div class="sum-val" style="color:#27ae60">${presentes}</div><div class="sum-lbl">Presentes</div></div>
+    <div class="sum-box"><div class="sum-val" style="color:#e74c3c">${ausentes}</div><div class="sum-lbl">Ausentes</div></div>
+    <div class="sum-box"><div class="sum-val" style="color:#f39c12">${sem}</div><div class="sum-lbl">Não registrado</div></div>
+    <div class="sum-box"><div class="sum-val" style="color:#8e44ad">${pct}%</div><div class="sum-lbl">Taxa presença</div></div>
+  `;
+}
+
+function salvarFrequencia() {
+  const registrados = Object.keys(chamadaLocal).length;
+  showToast(`✅ Frequência de ${dataAtual} salva! (${registrados} registros)`);
+}
+
+function exportFreqCSV() {
+  const header = 'Estagiário,Turma,Data,Presente\n';
+  const rows = DB.frequencias.map(f => {
+    const e = DB.getEstagiarioById(f.estagiarioId);
+    return `"${e?e.nome:'?'}","${e?e.turma:'?'}","${f.data}","${f.presente?'Sim':'Não'}"`;
+  }).join('\n');
+  const blob = new Blob([header+rows], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'frequencia.csv';
+  a.click();
+  showToast('📥 CSV exportado!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+loadData();
+</script>
+</body>
+</html>

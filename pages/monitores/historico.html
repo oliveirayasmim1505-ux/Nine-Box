@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Histórico de Avaliações</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .filters {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; align-items: flex-end;
+    }
+    .filters .form-group { margin-bottom: 0; min-width: 160px; }
+    .filters select, .filters input {
+      padding: 8px 12px; border: 1px solid #ddd; border-radius: 7px; font-size: 0.85rem; background: #fff;
+    }
+    .filters label { font-size: 0.78rem; font-weight: 600; color: #555; display: block; margin-bottom: 4px; }
+
+    .table-wrap { overflow-x: auto; }
+    .stars-sm { color: #f39c12; font-size: 0.85rem; }
+    .empty-row td { text-align: center; color: #aaa; font-style: italic; padding: 24px; }
+
+    .count-label { font-size: 0.82rem; color: #888; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="page">
+  <h1>Histórico de Avaliações</h1>
+  <p class="subtitle">Todas as avaliações registradas pelos estagiários.</p>
+
+  <div class="card">
+    <div class="filters">
+      <div class="form-group">
+        <label>Monitor</label>
+        <select id="filtroMonitor" onchange="filtrar()">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Nota mínima (média)</label>
+        <select id="filtroNota" onchange="filtrar()">
+          <option value="0">Qualquer</option>
+          <option value="4">4+</option>
+          <option value="3">3+</option>
+          <option value="2">2+</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Buscar estagiário</label>
+        <input type="text" id="filtroBusca" placeholder="Nome..." oninput="filtrar()"/>
+      </div>
+      <button class="btn btn-gray" onclick="limparFiltros()">Limpar</button>
+    </div>
+
+    <div class="count-label" id="countLabel"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Monitor</th>
+            <th>Estagiário</th>
+            <th>Didática</th>
+            <th>Disponibilidade</th>
+            <th>Média</th>
+            <th>Comentário</th>
+            <th>Data</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../monitores/historico.html');
+
+const filtroMonitor = document.getElementById('filtroMonitor');
+DB.monitores.forEach(m => {
+  const o = document.createElement('option'); o.value=m.id; o.textContent=m.nome; filtroMonitor.appendChild(o);
+});
+
+function stars(n) { return '★'.repeat(n) + '☆'.repeat(5-n); }
+
+function filtrar() {
+  const monitorId = parseInt(filtroMonitor.value) || 0;
+  const notaMin   = parseFloat(document.getElementById('filtroNota').value) || 0;
+  const busca     = document.getElementById('filtroBusca').value.toLowerCase();
+  const resultado = DB.avaliacoes.filter(a => {
+    const media = (a.didatica+a.disponibilidade)/2;
+    if (monitorId && a.monitorId !== monitorId) return false;
+    if (media < notaMin) return false;
+    if (busca && !a.estagiario.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+  renderTabela(resultado);
+}
+
+function renderTabela(lista) {
+  const tbody = document.getElementById('tbody');
+  document.getElementById('countLabel').textContent = `${lista.length} avaliação(ões) encontrada(s)`;
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#9ca3af;font-style:italic;padding:24px">Nenhuma avaliação encontrada.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(a => {
+    const m = DB.getMonitorById(a.monitorId);
+    const media = ((a.didatica+a.disponibilidade)/2).toFixed(1);
+    const cor   = media>=4?'#27ae60':media>=2.5?'#f39c12':'#e74c3c';
+    return `<tr>
+      <td style="color:#9ca3af">${a.id}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar" style="background:${m.cor};width:28px;height:28px;font-size:.6rem">${m.iniciais}</div>
+        <a href="../monitores/perfil.html?id=${m.id}">${m.nome}</a>
+      </div></td>
+      <td>${a.estagiario}</td>
+      <td><span style="color:#f39c12">${stars(a.didatica)}</span> ${a.didatica}</td>
+      <td><span style="color:#f39c12">${stars(a.disponibilidade)}</span> ${a.disponibilidade}</td>
+      <td><strong style="color:${cor}">${media}</strong></td>
+      <td style="max-width:180px;font-size:.8rem;color:#6b7280;font-style:italic">${a.comentario||'—'}</td>
+      <td style="color:#9ca3af;font-size:.8rem">${a.data}</td>
+    </tr>`;
+  }).join('');
+}
+
+function limparFiltros() {
+  filtroMonitor.value=''; document.getElementById('filtroNota').value='0'; document.getElementById('filtroBusca').value=''; filtrar();
+}
+
+filtrar();
+</script>
+</body>
+</html>

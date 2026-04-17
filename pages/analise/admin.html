@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin</title>
+  <link rel="stylesheet" href="../../assets/style.css"/>
+  <style>
+    .list-item { display:flex; align-items:center; gap:12px; padding:10px 8px; border-radius:6px; cursor:pointer; transition:background .1s; }
+    .list-item:hover { background:#f8f9fa; }
+    .list-item.selected { background:#eff6ff; }
+    .list-item .info { flex:1; }
+    .list-item .name { font-size:.88rem; font-weight:600; color:var(--dark); }
+    .list-item .sub  { font-size:.74rem; color:#9ca3af; }
+    .slider-group { margin-bottom:16px; }
+    .slider-group label { display:flex; justify-content:space-between; font-size:.82rem; font-weight:600; color:#374151; margin-bottom:6px; }
+    .slider-group label span { color:var(--yellow); font-weight:700; }
+    input[type=range] { width:100%; accent-color:var(--green); }
+    .edit-panel { position:sticky; top:80px; }
+    .no-select { color:#9ca3af; font-size:.85rem; font-style:italic; text-align:center; padding:24px 0; }
+    .quad-result { padding:8px 12px; border-radius:6px; font-size:.82rem; font-weight:600; margin-bottom:16px; }
+    .export-row { display:flex; gap:10px; flex-wrap:wrap; }
+    .danger-zone { border:1.5px solid #fca5a5; border-radius:var(--radius); padding:16px 20px; }
+    .danger-zone h3 { color:var(--red); font-size:.9rem; margin-bottom:8px; }
+    .danger-zone p  { font-size:.8rem; color:#6b7280; margin-bottom:12px; }
+    .list-scroll { max-height:440px; overflow-y:auto; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+  <h1>Painel Admin</h1>
+  <p class="subtitle">Gerencie monitores e estagiários, ajuste notas, exporte dados e configure o sistema.</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('monitores',this)">👨‍🏫 Monitores</button>
+    <button class="tab"        onclick="showTab('estagiarios',this)">🎓 Estagiários</button>
+    <button class="tab"        onclick="showTab('sistema',this)">⚙️ Sistema</button>
+  </div>
+
+  <!-- TAB MONITORES -->
+  <div id="tab-monitores">
+    <div class="two-col">
+      <div class="card list-scroll">
+        <div class="card-title">Monitores</div>
+        <div class="card-sub">Clique para editar as notas</div>
+        <div id="monitorList"></div>
+      </div>
+      <div class="edit-panel">
+        <div class="card">
+          <div id="editEmpty" class="no-select">Selecione um monitor para editar.</div>
+          <div id="editForm" style="display:none">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+              <div class="avatar" id="editAvatar"></div>
+              <h3 id="editNome" style="font-size:1rem;color:var(--dark)"></h3>
+            </div>
+            <div class="slider-group">
+              <label>Didática <span id="valDidat">—</span></label>
+              <input type="range" id="sliderDidat" min="1" max="5" step="0.1" oninput="updateSlider()"/>
+            </div>
+            <div class="slider-group">
+              <label>Disponibilidade <span id="valDisp">—</span></label>
+              <input type="range" id="sliderDisp" min="1" max="5" step="0.1" oninput="updateSlider()"/>
+            </div>
+            <div class="quad-result" id="editQuadrante"></div>
+            <button class="btn btn-green btn-full" onclick="salvar()">Salvar Alterações</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🚨 Alertas — Monitores</div>
+          <div class="card-sub">Monitores que precisam de atenção</div>
+          <div id="alertasMon"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB ESTAGIÁRIOS -->
+  <div id="tab-estagiarios" style="display:none">
+    <div class="two-col">
+      <div class="card list-scroll">
+        <div class="card-title">Estagiários</div>
+        <div class="card-sub">Clique para editar as notas</div>
+        <div id="estList"></div>
+      </div>
+      <div class="edit-panel">
+        <div class="card">
+          <div id="editEmptyEst" class="no-select">Selecione um estagiário para editar.</div>
+          <div id="editFormEst" style="display:none">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+              <div class="avatar" id="editAvatarEst"></div>
+              <div><h3 id="editNomeEst" style="font-size:1rem;color:var(--dark)"></h3><div id="editTurmaEst" style="font-size:.75rem;color:#9ca3af"></div></div>
+            </div>
+            <div class="slider-group">
+              <label>Entrega <span id="valEntrega">—</span></label>
+              <input type="range" id="sliderEntrega" min="1" max="5" step="0.1" oninput="updateSliderEst()"/>
+            </div>
+            <div class="slider-group">
+              <label>Engajamento <span id="valEngaj">—</span></label>
+              <input type="range" id="sliderEngaj" min="1" max="5" step="0.1" oninput="updateSliderEst()"/>
+            </div>
+            <div class="quad-result" id="editQuadranteEst"></div>
+            <button class="btn btn-green btn-full" onclick="salvarEst()">Salvar Alterações</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🚨 Alertas — Estagiários</div>
+          <div class="card-sub">Estagiários que precisam de atenção</div>
+          <div id="alertasEst"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB SISTEMA -->
+  <div id="tab-sistema" style="display:none">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">📤 Exportar Dados</div>
+        <div class="card-sub">Baixe os dados em CSV ou JSON</div>
+        <div class="export-row" style="margin-bottom:12px">
+          <button class="btn btn-blue" onclick="exportCSV('monitor')">⬇ Monitores CSV</button>
+          <button class="btn btn-gray" onclick="exportJSON('monitor')">⬇ Monitores JSON</button>
+        </div>
+        <div class="export-row" style="margin-bottom:12px">
+          <button class="btn btn-blue" onclick="exportCSV('estagiario')">⬇ Estagiários CSV</button>
+          <button class="btn btn-gray" onclick="exportJSON('estagiario')">⬇ Estagiários JSON</button>
+        </div>
+        <div class="export-row">
+          <button class="btn btn-blue" onclick="exportCSV('avaliacoes')">⬇ Avaliações CSV</button>
+          <button class="btn btn-gray" onclick="exportJSON('avaliacoes')">⬇ Avaliações JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 Resumo do Sistema</div>
+        <div class="card-sub">Dados armazenados atualmente</div>
+        <div id="resumoSistema"></div>
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <h3>⚠️ Zona de Perigo</h3>
+      <p>Estas ações são irreversíveis. Os dados serão redefinidos para os valores iniciais do sistema.</p>
+      <button class="btn btn-red" onclick="resetDados()">🗑 Resetar todos os dados</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../assets/data.js"></script>
+<script src="../../assets/store.js"></script>
+<script src="../../assets/nav.js"></script>
+<script>
+renderNav('../analise/admin.html');
+
+let selectedId = null, selectedEstId = null;
+
+// ── TABS ──────────────────────────────────────────────────────
+function showTab(id, btn) {
+  ['monitores','estagiarios','sistema'].forEach(t =>
+    document.getElementById('tab-'+t).style.display = t===id?'block':'none'
+  );
+  document.querySelectorAll('.tabs .tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id === 'sistema') renderResumo();
+}
+
+// ── MONITORES ─────────────────────────────────────────────────
+function renderLista() {
+  const el = document.getElementById('monitorList');
+  el.innerHTML = DB.monitores.map(m => {
+    const q = getQuadranteMonitor(m.didatica, m.disponibilidade);
+    const media = ((m.didatica+m.disponibilidade)/2).toFixed(1);
+    const cor = q.cor==='#c3e6cb'||q.cor==='#d4edda'?'var(--green)':q.cor==='#fff3cd'?'var(--yellow)':'var(--red)';
+    return `<div class="list-item ${selectedId===m.id?'selected':''}" onclick="selectMonitor(${m.id})">
+      <div class="avatar" style="background:${m.cor};width:34px;height:34px;font-size:.65rem">${m.iniciais}</div>
+      <div class="info">
+        <div class="name">${m.nome}</div>
+        <div class="sub">Média: ${media} · <span style="color:${cor};font-weight:700">${q.label}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectMonitor(id) {
+  selectedId = id;
+  const m = DB.getMonitorById(id);
+  document.getElementById('editEmpty').style.display = 'none';
+  document.getElementById('editForm').style.display  = 'block';
+  const av = document.getElementById('editAvatar');
+  av.textContent = m.iniciais; av.style.background = m.cor;
+  document.getElementById('editNome').textContent = m.nome;
+  document.getElementById('sliderDidat').value = m.didatica;
+  document.getElementById('sliderDisp').value  = m.disponibilidade;
+  updateSlider();
+  renderLista();
+}
+
+function updateSlider() {
+  const d = parseFloat(document.getElementById('sliderDidat').value);
+  const p = parseFloat(document.getElementById('sliderDisp').value);
+  document.getElementById('valDidat').textContent = d.toFixed(1);
+  document.getElementById('valDisp').textContent  = p.toFixed(1);
+  const q = getQuadranteMonitor(d, p);
+  const el = document.getElementById('editQuadrante');
+  el.textContent = q.label; el.style.background = q.cor;
+}
+
+function salvar() {
+  const m = DB.getMonitorById(selectedId);
+  m.didatica       = parseFloat(document.getElementById('sliderDidat').value);
+  m.disponibilidade= parseFloat(document.getElementById('sliderDisp').value);
+  DB.saveMonitor(m);
+  renderLista(); renderAlertasMon();
+  showToast(`✅ ${m.nome} atualizado!`, 'success');
+}
+
+function renderAlertasMon() {
+  const el = document.getElementById('alertasMon');
+  const alertas = [];
+  DB.monitores.forEach(m => {
+    const med = (m.didatica+m.disponibilidade)/2;
+    if (med < 2.5)      alertas.push({ tipo:'red',    msg:`<strong>${m.nome}</strong> — média crítica (${med.toFixed(1)})` });
+    else if (med < 3.2) alertas.push({ tipo:'yellow', msg:`<strong>${m.nome}</strong> — abaixo da média (${med.toFixed(1)})` });
+    else if (med >= 4.5)alertas.push({ tipo:'green',  msg:`<strong>${m.nome}</strong> — excelente (${med.toFixed(1)}) 🌟` });
+  });
+  el.innerHTML = alertas.length
+    ? alertas.map(a=>`<div class="alert-item ${a.tipo}"><span class="alert-icon">${a.tipo==='red'?'🔴':a.tipo==='yellow'?'🟡':'🟢'}</span><span>${a.msg}</span></div>`).join('')
+    : '<p style="color:#9ca3af;font-size:.82rem;font-style:italic">Nenhum alerta.</p>';
+}
+
+// ── ESTAGIÁRIOS ───────────────────────────────────────────────
+function renderListaEst() {
+  const el = document.getElementById('estList');
+  el.innerHTML = DB.estagiarios.map(e => {
+    const q = getQuadrante(e.entrega, e.engajamento);
+    const media = ((e.entrega+e.engajamento)/2).toFixed(1);
+    const cor = q.cor==='#c3e6cb'||q.cor==='#d4edda'?'var(--green)':q.cor==='#fff3cd'?'var(--yellow)':'var(--red)';
+    return `<div class="list-item ${selectedEstId===e.id?'selected':''}" onclick="selectEst(${e.id})">
+      <div class="avatar" style="background:${e.cor};width:34px;height:34px;font-size:.65rem">${e.iniciais}</div>
+      <div class="info">
+        <div class="name">${e.nome} <span style="font-size:.7rem;color:#9ca3af">${e.turma}</span></div>
+        <div class="sub">Média: ${media} · <span style="color:${cor};font-weight:700">${q.label}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectEst(id) {
+  selectedEstId = id;
+  const e = DB.getEstagiarioById(id);
+  document.getElementById('editEmptyEst').style.display = 'none';
+  document.getElementById('editFormEst').style.display  = 'block';
+  const av = document.getElementById('editAvatarEst');
+  av.textContent = e.iniciais; av.style.background = e.cor;
+  document.getElementById('editNomeEst').textContent  = e.nome;
+  document.getElementById('editTurmaEst').textContent = e.turma;
+  document.getElementById('sliderEntrega').value = e.entrega;
+  document.getElementById('sliderEngaj').value   = e.engajamento;
+  updateSliderEst();
+  renderListaEst();
+}
+
+function updateSliderEst() {
+  const ent = parseFloat(document.getElementById('sliderEntrega').value);
+  const eng = parseFloat(document.getElementById('sliderEngaj').value);
+  document.getElementById('valEntrega').textContent = ent.toFixed(1);
+  document.getElementById('valEngaj').textContent   = eng.toFixed(1);
+  const q = getQuadrante(ent, eng);
+  const el = document.getElementById('editQuadranteEst');
+  el.textContent = q.label; el.style.background = q.cor;
+}
+
+function salvarEst() {
+  const e = DB.getEstagiarioById(selectedEstId);
+  e.entrega     = parseFloat(document.getElementById('sliderEntrega').value);
+  e.engajamento = parseFloat(document.getElementById('sliderEngaj').value);
+  DB.saveEstagiario(e);
+  renderListaEst(); renderAlertasEst();
+  showToast(`✅ ${e.nome} atualizado!`, 'success');
+}
+
+function renderAlertasEst() {
+  const el = document.getElementById('alertasEst');
+  const alertas = [];
+  DB.estagiarios.forEach(e => {
+    const med = (e.entrega+e.engajamento)/2;
+    const pct = DB.getPctPresenca(e.id);
+    if (med < 2.5)       alertas.push({ tipo:'red',    msg:`<strong>${e.nome}</strong> (${e.turma}) — média crítica (${med.toFixed(1)})` });
+    else if (med < 3.2)  alertas.push({ tipo:'yellow', msg:`<strong>${e.nome}</strong> (${e.turma}) — abaixo da média (${med.toFixed(1)})` });
+    if (pct > 0 && pct < 70) alertas.push({ tipo:'yellow', msg:`<strong>${e.nome}</strong> — frequência baixa (${pct}%)` });
+  });
+  el.innerHTML = alertas.length
+    ? alertas.map(a=>`<div class="alert-item ${a.tipo}"><span class="alert-icon">${a.tipo==='red'?'🔴':'🟡'}</span><span>${a.msg}</span></div>`).join('')
+    : '<p style="color:#9ca3af;font-size:.82rem;font-style:italic">Nenhum alerta.</p>';
+}
+
+// ── SISTEMA ───────────────────────────────────────────────────
+function renderResumo() {
+  const items = [
+    ['Monitores',    DB.monitores.length],
+    ['Estagiários',  DB.estagiarios.length],
+    ['Avaliações (monitores)',    DB.avaliacoes.length],
+    ['Avaliações (estagiários)', DB.avalEst.length],
+    ['Metas',        DB.metas.length],
+    ['Frequências',  DB.frequencias.length],
+    ['Eventos',      DB.eventos.length],
+    ['Notificações', DB.notificacoes.length],
+    ['Projetos',     DB.projetos.length],
+  ];
+  document.getElementById('resumoSistema').innerHTML = items.map(([l,v])=>`
+    <div class="bar-row">
+      <div class="bar-name">${l}</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(v/20*100,100)}%;background:var(--blue)"></div></div>
+      <div class="bar-score">${v}</div>
+    </div>
+  `).join('');
+}
+
+function exportCSV(tipo) {
+  let header, rows, filename;
+  if (tipo === 'monitor') {
+    header = 'ID,Nome,Didática,Disponibilidade,Média,Quadrante\n';
+    rows = DB.monitores.map(m => `${m.id},"${m.nome}",${m.didatica},${m.disponibilidade},${((m.didatica+m.disponibilidade)/2).toFixed(2)},"${getQuadranteMonitor(m.didatica,m.disponibilidade).label}"`);
+    filename = 'monitores.csv';
+  } else if (tipo === 'estagiario') {
+    header = 'ID,Nome,Turma,Entrega,Engajamento,Média,Quadrante\n';
+    rows = DB.estagiarios.map(e => `${e.id},"${e.nome}","${e.turma}",${e.entrega},${e.engajamento},${((e.entrega+e.engajamento)/2).toFixed(2)},"${getQuadrante(e.entrega,e.engajamento).label}"`);
+    filename = 'estagiarios.csv';
+  } else {
+    header = 'ID,Monitor,Estagiário,Didática,Disponibilidade,Data\n';
+    rows = DB.avaliacoes.map(a => { const m=DB.getMonitorById(a.monitorId); return `${a.id},"${m?m.nome:'?'}","${a.estagiario}",${a.didatica},${a.disponibilidade},"${a.data}"`; });
+    filename = 'avaliacoes.csv';
+  }
+  download(filename, header + rows.join('\n'), 'text/csv');
+  showToast('📥 CSV exportado!', 'success');
+}
+
+function exportJSON(tipo) {
+  let data, filename;
+  if (tipo === 'monitor')     { data = DB.monitores;   filename = 'monitores.json'; }
+  else if (tipo === 'estagiario') { data = DB.estagiarios; filename = 'estagiarios.json'; }
+  else                        { data = DB.avaliacoes;  filename = 'avaliacoes.json'; }
+  download(filename, JSON.stringify(data, null, 2), 'application/json');
+  showToast('📥 JSON exportado!', 'success');
+}
+
+function download(filename, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename; a.click();
+}
+
+function resetDados() {
+  if (!confirm('Tem certeza? Todos os dados serão redefinidos para os valores iniciais.')) return;
+  DB.resetAll();
+  showToast('✅ Dados resetados com sucesso!', 'success');
+  setTimeout(() => location.reload(), 1500);
+}
+
+renderLista();
+renderAlertasMon();
+renderListaEst();
+renderAlertasEst();
+</script>
+</body>
+</html>

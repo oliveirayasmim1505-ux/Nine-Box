@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Início — Sistema de Estágio</title>
+  <link rel="stylesheet" href="../assets/style.css"/>
+  <style>
+    .hero { background:linear-gradient(135deg,#1a1a2e 0%,#16213e 60%,#0f3460 100%); border-radius:var(--radius-lg); padding:36px 32px; color:#fff; margin-bottom:28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+    .hero h1 { font-size:1.6rem; margin-bottom:6px; color:#fff; }
+    .hero p  { font-size:.9rem; opacity:.75; max-width:480px; }
+    .hero-badge { background:rgba(255,255,255,.12); border-radius:8px; padding:10px 18px; text-align:center; }
+    .hero-badge .val { font-size:1.8rem; font-weight:700; }
+    .hero-badge .lbl { font-size:.72rem; opacity:.7; }
+    .quick-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-bottom:28px; }
+    .quick-card { background:var(--white); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); transition:transform .15s,box-shadow .15s; text-decoration:none; display:flex; align-items:center; gap:14px; border-left:4px solid transparent; }
+    .quick-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); text-decoration:none; }
+    .quick-card .icon { font-size:1.6rem; flex-shrink:0; }
+    .quick-card .info .title { font-size:.88rem; font-weight:700; color:var(--dark); }
+    .quick-card .info .sub   { font-size:.74rem; color:#9ca3af; margin-top:2px; }
+    .qc-green  { border-left-color:var(--green); }
+    .qc-blue   { border-left-color:var(--blue); }
+    .qc-purple { border-left-color:var(--purple); }
+    .qc-orange { border-left-color:var(--orange); }
+    .qc-teal   { border-left-color:var(--teal); }
+    .qc-red    { border-left-color:var(--red); }
+    .section-title { font-size:1rem; font-weight:700; color:var(--dark); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .alert-strip { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:8px; margin-bottom:8px; font-size:.84rem; }
+    .alert-strip.red    { background:#fef2f2; color:#991b1b; border-left:3px solid var(--red); }
+    .alert-strip.yellow { background:#fffbeb; color:#78350f; border-left:3px solid var(--yellow); }
+    .alert-strip.blue   { background:#eff6ff; color:#1e40af; border-left:3px solid var(--blue); }
+    .alert-strip a { color:inherit; font-weight:700; }
+    .event-row { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid #f3f4f6; }
+    .event-row:last-child { border-bottom:none; }
+    .event-date  { font-size:.72rem; font-weight:700; color:#9ca3af; min-width:70px; }
+    .event-title { font-size:.85rem; color:var(--dark); flex:1; }
+    .event-tipo  { font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:10px; }
+    .et-entrega      { background:#fee2e2; color:#991b1b; }
+    .et-reuniao      { background:#dbeafe; color:#1d4ed8; }
+    .et-apresentacao { background:#fef9c3; color:#854d0e; }
+    .et-prazo        { background:#f3e8ff; color:#6b21a8; }
+    .et-evento       { background:#dcfce7; color:#166534; }
+    .notif-strip { display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid #f3f4f6; cursor:pointer; }
+    .notif-strip:last-child { border-bottom:none; }
+    .notif-strip .nt { font-size:.85rem; font-weight:600; color:var(--dark); }
+    .notif-strip .nm { font-size:.78rem; color:#6b7280; }
+    .notif-strip .nd { font-size:.7rem; color:#9ca3af; }
+    .prog-proj { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f3f4f6; }
+    .prog-proj:last-child { border-bottom:none; }
+    .prog-proj .pp-name { font-size:.85rem; font-weight:600; color:var(--dark); flex:1; }
+    .prog-proj .pp-pct  { font-size:.78rem; font-weight:700; min-width:36px; text-align:right; }
+  </style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="page">
+
+  <div class="hero">
+    <div>
+      <h1>Sistema de Gestão de Estágio</h1>
+      <p>Acompanhe monitores, estagiários, projetos, frequência e desempenho em um só lugar.</p>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <a href="monitores/nine-box.html"   class="btn btn-green">🔲 Nine Box Monitores</a>
+        <a href="estagiarios/nine-box.html" class="btn btn-blue">🎓 Nine Box Estagiários</a>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div class="hero-badge" id="hbMon"></div>
+      <div class="hero-badge" id="hbEst"></div>
+      <div class="hero-badge" id="hbProj"></div>
+    </div>
+  </div>
+
+  <div class="section-title">⚡ Acesso Rápido</div>
+  <div class="quick-grid">
+    <a href="monitores/avaliar.html"      class="quick-card qc-green">  <span class="icon">📝</span><div class="info"><div class="title">Avaliar Monitor</div><div class="sub">Registrar avaliação</div></div></a>
+    <a href="estagiarios/avaliar.html"    class="quick-card qc-blue">   <span class="icon">✏️</span><div class="info"><div class="title">Avaliar Estagiário</div><div class="sub">Orientador avalia</div></div></a>
+    <a href="projetos/frequencia.html"    class="quick-card qc-teal">   <span class="icon">✅</span><div class="info"><div class="title">Frequência</div><div class="sub">Registrar chamada</div></div></a>
+    <a href="projetos/lista.html"         class="quick-card qc-purple"> <span class="icon">📁</span><div class="info"><div class="title">Projetos</div><div class="sub">Ver todos os projetos</div></div></a>
+    <a href="projetos/agenda.html"        class="quick-card qc-orange"> <span class="icon">📅</span><div class="info"><div class="title">Agenda</div><div class="sub">Próximos eventos</div></div></a>
+    <a href="analise/relatorio.html"      class="quick-card qc-red">    <span class="icon">📄</span><div class="info"><div class="title">Relatório</div><div class="sub">Gerar e imprimir</div></div></a>
+    <a href="analise/metas.html"          class="quick-card qc-green">  <span class="icon">🎯</span><div class="info"><div class="title">Metas</div><div class="sub">Acompanhar objetivos</div></div></a>
+    <a href="monitores/dashboard.html"    class="quick-card qc-blue">   <span class="icon">📊</span><div class="info"><div class="title">Dashboard</div><div class="sub">Visão geral monitores</div></div></a>
+    <a href="analise/comparativo.html"    class="quick-card qc-purple"> <span class="icon">📈</span><div class="info"><div class="title">Comparativo</div><div class="sub">Monitor vs Estagiário</div></div></a>
+    <a href="analise/admin.html"          class="quick-card qc-orange"> <span class="icon">⚙️</span><div class="info"><div class="title">Admin</div><div class="sub">Gerenciar dados</div></div></a>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="section-title">🚨 Alertas do Sistema</div>
+      <div class="card" id="alertasCard"></div>
+    </div>
+    <div>
+      <div class="section-title">📅 Próximos Eventos</div>
+      <div class="card" id="eventosCard"></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="section-title">🔔 Notificações Recentes <a href="analise/notificacoes.html" style="font-size:.78rem;font-weight:400;margin-left:8px">ver todas →</a></div>
+      <div class="card" id="notifCard"></div>
+    </div>
+    <div>
+      <div class="section-title">📁 Projetos em Andamento <a href="projetos/lista.html" style="font-size:.78rem;font-weight:400;margin-left:8px">ver todos →</a></div>
+      <div class="card" id="projCard"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/store.js"></script>
+<script src="../assets/nav.js"></script>
+<script>
+renderNav('home.html');
+
+const monitores   = DB.monitores;
+const estagiarios = DB.estagiarios;
+const projetos    = DB.projetos;
+const eventos     = DB.eventos;
+const notifs      = DB.notificacoes;
+
+document.getElementById('hbMon').innerHTML  = `<div class="val">${monitores.length}</div><div class="lbl">Monitores</div>`;
+document.getElementById('hbEst').innerHTML  = `<div class="val">${estagiarios.length}</div><div class="lbl">Estagiários</div>`;
+document.getElementById('hbProj').innerHTML = `<div class="val">${projetos.length}</div><div class="lbl">Projetos</div>`;
+
+// Alertas
+const alertas = [];
+monitores.forEach(m => {
+  const med = (m.didatica+m.disponibilidade)/2;
+  if (med < 2.5) alertas.push({ tipo:'red',    icon:'🔴', msg:`Monitor <a href="monitores/perfil.html?id=${m.id}"><strong>${m.nome}</strong></a> com média crítica (${med.toFixed(1)}).` });
+  else if (med < 3.2) alertas.push({ tipo:'yellow', icon:'🟡', msg:`Monitor <a href="monitores/perfil.html?id=${m.id}"><strong>${m.nome}</strong></a> abaixo da média (${med.toFixed(1)}).` });
+});
+estagiarios.forEach(e => {
+  const med = (e.entrega+e.engajamento)/2;
+  if (med < 2.5) alertas.push({ tipo:'red', icon:'🔴', msg:`Estagiário <a href="estagiarios/perfil.html?id=${e.id}"><strong>${e.nome}</strong></a> no quadrante crítico (${med.toFixed(1)}).` });
+  const pct = DB.getPctPresenca(e.id);
+  if (pct > 0 && pct < 70) alertas.push({ tipo:'yellow', icon:'🟡', msg:`<a href="projetos/frequencia.html"><strong>${e.nome}</strong></a> com frequência baixa (${pct}%).` });
+});
+const metasVenc = DB.metas.filter(m => m.status==='aberta' && m.prazo<='2026-04-25');
+if (metasVenc.length) alertas.push({ tipo:'blue', icon:'📌', msg:`${metasVenc.length} meta(s) com prazo próximo. <a href="analise/metas.html">Ver metas →</a>` });
+
+document.getElementById('alertasCard').innerHTML = alertas.length
+  ? alertas.slice(0,6).map(a=>`<div class="alert-strip ${a.tipo}"><span>${a.icon}</span><span>${a.msg}</span></div>`).join('')
+  : '<p style="color:#9ca3af;font-size:.85rem;font-style:italic">Nenhum alerta no momento. ✅</p>';
+
+// Eventos
+const hoje = new Date().toISOString().slice(0,10);
+const proxEvs = eventos.filter(e=>e.data>=hoje).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,6);
+document.getElementById('eventosCard').innerHTML = proxEvs.length
+  ? proxEvs.map(e=>`<div class="event-row"><span class="event-date">${e.data}</span><span class="event-title">${e.titulo}</span><span class="event-tipo et-${e.tipo}">${e.tipo}</span></div>`).join('')
+  : '<p style="color:#9ca3af;font-size:.85rem;font-style:italic">Nenhum evento próximo.</p>';
+
+// Notificações
+const naoLidas = notifs.filter(n=>!n.lida).slice(0,5);
+document.getElementById('notifCard').innerHTML = naoLidas.length
+  ? naoLidas.map(n=>`<div class="notif-strip" onclick="window.location='analise/notificacoes.html'">
+      <span style="font-size:1rem">${n.tipo==='alerta'?'🔴':n.tipo==='prazo'?'🟡':'🔵'}</span>
+      <div><div class="nt">${n.titulo}</div><div class="nm">${n.mensagem}</div><div class="nd">${n.data}</div></div>
+    </div>`).join('')
+  : '<p style="color:#9ca3af;font-size:.85rem;font-style:italic">Nenhuma notificação não lida. ✅</p>';
+
+// Projetos
+const emAnd = projetos.filter(p=>p.status==='em_andamento');
+const progCor = v => v>=75?'#27ae60':v>=40?'#f39c12':'#e74c3c';
+document.getElementById('projCard').innerHTML = emAnd.length
+  ? emAnd.map(p=>`<div class="prog-proj">
+      <div class="pp-name"><a href="projetos/detalhe.html?id=${p.id}" style="color:var(--dark)">${p.titulo}</a>
+      <div style="font-size:.72rem;color:#9ca3af">${p.turma} · ${p.orientadorId}</div></div>
+      <div style="flex:1;max-width:120px"><div class="bar-wrap"><div class="bar-fill" style="width:${p.progresso}%;background:${progCor(p.progresso)}"></div></div></div>
+      <div class="pp-pct" style="color:${progCor(p.progresso)}">${p.progresso}%</div>
+    </div>`).join('')
+  : '<p style="color:#9ca3af;font-size:.85rem;font-style:italic">Nenhum projeto em andamento.</p>';
+</script>
+</body>
+</html>
